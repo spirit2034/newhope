@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gmail</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Nunito:wght@700;800;900&family=M+PLUS+Rounded+1c:wght@700;800&display=swap');
+body { font-family:'Roboto',Arial,sans-serif; background:#f6f8fc; height:100vh; overflow:hidden; }
+
+/* ─── TOPBAR ─── */
+#gmail-shell { display:flex; flex-direction:column; height:100vh; }
+.g-topbar {
+  display:flex; align-items:center; padding:8px 16px; height:64px;
+  background:#f6f8fc; gap:8px; flex-shrink:0;
+}
+.g-logo { display:flex; align-items:center; gap:4px; margin-right:8px; cursor:pointer; text-decoration:none; }
+.g-logo svg { width:36px; height:28px; }
+.g-logo-text { font-size:22px; color:#5f6368; font-weight:400; letter-spacing:-0.5px; }
+.g-search {
+  flex:1; max-width:720px; background:#eaf1fb; border-radius:24px; height:48px;
+  display:flex; align-items:center; padding:0 20px; gap:10px; transition:.2s;
+}
+.g-search:focus-within, .g-search:hover { background:#e2e9f6; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.g-search input { border:none; background:transparent; font-size:16px; color:#202124; outline:none; width:100%; font-family:inherit; }
+.g-icon-btn {
+  width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:#5f6368; background:transparent; border:none; transition:.15s; flex-shrink:0; position:relative;
+}
+.g-icon-btn:hover { background:rgba(60,64,67,.08); }
+.g-avatar {
+  width:32px; height:32px; border-radius:50%; background:#1a73e8; color:#fff;
+  display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:500;
+  cursor:pointer; margin-left:4px; flex-shrink:0;
+}
+.topbar-right { display:flex; align-items:center; gap:2px; margin-left:auto; }
+
+/* notification badge */
+.g-icon-btn .notif { position:absolute; top:6px; right:6px; width:8px; height:8px; background:#ea4335; border-radius:50%; border:1.5px solid #f6f8fc; }
+
+/* ─── MAIN ─── */
+.g-main { display:flex; flex:1; overflow:hidden; }
+
+/* ─── SIDEBAR ─── */
+.g-sidebar { width:256px; flex-shrink:0; padding:8px 0; overflow-y:auto; user-select:none; }
+.compose-btn {
+  display:flex; align-items:center; gap:12px; margin:8px 16px 16px;
+  padding:16px 20px; background:#c2e7ff; border-radius:16px; cursor:pointer;
+  font-size:14px; font-weight:500; color:#001d35; border:none; width:calc(100% - 32px); text-align:left;
+  transition:.15s; box-shadow:0 1px 3px rgba(0,0,0,.12);
+}
+.compose-btn:hover { background:#a8d7f5; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+.nav-item {
+  display:flex; align-items:center; gap:16px; padding:0 16px; height:32px;
+  border-radius:0 16px 16px 0; cursor:pointer; font-size:14px; color:#202124;
+  margin-right:16px; transition:.15s;
+}
+.nav-item:hover { background:#e8eaed; }
+.nav-item.active { background:#d3e3fd; font-weight:600; }
+.nav-item svg { color:#444746; flex-shrink:0; }
+.nav-item .nav-count { margin-left:auto; font-size:12px; font-weight:500; }
+.nav-divider { height:1px; background:#e0e0e0; margin:8px 0; }
+
+/* ─── INBOX PANEL ─── */
+.g-inbox-panel { flex:1; display:flex; flex-direction:column; overflow:hidden; background:#fff; border-radius:16px; margin:8px 8px 8px 0; box-shadow:0 1px 2px rgba(0,0,0,.1); }
+
+/* toolbar */
+.inbox-toolbar { display:flex; align-items:center; padding:8px 16px; border-bottom:1px solid #e0e0e0; gap:4px; background:#fff; flex-shrink:0; border-radius:16px 16px 0 0; }
+.tb-btn {
+  width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:#444746; background:transparent; border:none; transition:.15s; flex-shrink:0; position:relative;
+}
+.tb-btn:hover { background:#e8eaed; }
+.tb-sep { width:1px; height:20px; background:#e0e0e0; margin:0 4px; }
+.tb-label { font-size:12px; color:#5f6368; margin:0 8px; white-space:nowrap; }
+/* action toolbar shown when rows selected */
+.inbox-action-bar {
+  display:none; align-items:center; padding:4px 16px; gap:4px; background:#fff; flex-shrink:0;
+  border-bottom:1px solid #e0e0e0; height:48px;
+}
+.inbox-action-bar.visible { display:flex; }
+.action-btn {
+  display:flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px;
+  background:transparent; border:1px solid #dadce0; cursor:pointer; font-size:13px; color:#444746;
+  transition:.15s; white-space:nowrap;
+}
+.action-btn:hover { background:#f1f3f4; }
+.action-btn svg { flex-shrink:0; }
+
+/* tabs */
+.inbox-tabs { display:flex; border-bottom:1px solid #e0e0e0; padding:0 16px; background:#fff; flex-shrink:0; }
+.tab-btn {
+  padding:10px 20px 9px; font-size:13px; color:#5f6368; cursor:pointer;
+  border-bottom:3px solid transparent; display:flex; align-items:center; gap:8px;
+  transition:.15s; user-select:none; white-space:nowrap;
+}
+.tab-btn.active { color:#1a73e8; border-bottom-color:#1a73e8; font-weight:500; }
+.tab-btn:hover:not(.active) { color:#202124; }
+
+/* email list */
+.email-list { overflow-y:auto; flex:1; }
+.email-row {
+  display:flex; align-items:center; padding:0 16px; height:56px;
+  border-bottom:1px solid #f0f0f0; cursor:pointer; gap:8px; background:#fff;
+  transition:box-shadow .1s, background .1s; position:relative;
+}
+.email-row:hover { box-shadow:inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0, 0 1px 2px rgba(0,0,0,.1); z-index:1; }
+.email-row.unread .e-sender { font-weight:700; }
+.email-row.unread .e-subject { font-weight:700; }
+.email-row.selected { background:#e8f0fe !important; }
+.email-row.trashed { display:none; }
+
+.e-check {
+  width:18px; height:18px; border:2px solid #5f6368; border-radius:2px;
+  flex-shrink:0; cursor:pointer; opacity:0; transition:.15s; position:relative;
+}
+.email-row:hover .e-check,
+.email-row.selected .e-check { opacity:1; }
+.e-check.on { background:#1a73e8; border-color:#1a73e8; }
+.e-check.on::after { content:'✓'; position:absolute; color:#fff; font-size:11px; top:-1px; left:2px; font-weight:700; }
+.e-star { color:#5f6368; flex-shrink:0; font-size:18px; cursor:pointer; opacity:0; transition:.15s; line-height:1; }
+.email-row:hover .e-star { opacity:1; }
+.e-star.on { opacity:1; color:#f4b400; }
+.e-avatar {
+  width:32px; height:32px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:500; color:#fff; margin:0 8px;
+}
+.e-content { flex:1; display:flex; align-items:center; gap:8px; min-width:0; }
+.e-sender { width:180px; flex-shrink:0; font-size:14px; color:#202124; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.e-mid { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; }
+.e-subject { color:#202124; }
+.e-snippet { color:#5f6368; }
+.e-date { font-size:12px; color:#5f6368; flex-shrink:0; white-space:nowrap; }
+/* hover quick actions */
+.e-quick { display:none; position:absolute; right:12px; gap:2px; align-items:center; background:inherit; }
+.email-row:hover .e-quick { display:flex; }
+.e-quick .tb-btn { width:28px; height:28px; }
+
+/* special invite row */
+#invite-row .e-date { color:#d32f2f; font-weight:600; }
+
+/* empty state */
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; color:#5f6368; gap:12px; }
+.empty-state svg { opacity:.3; }
+.empty-state p { font-size:14px; }
+
+/* ─── COMPOSE MODAL ─── */
+#compose-modal {
+  position:fixed; bottom:0; right:24px; width:556px; background:#fff;
+  border-radius:8px 8px 0 0; box-shadow:0 8px 10px 1px rgba(0,0,0,.14),0 3px 14px 2px rgba(0,0,0,.12),0 5px 5px -3px rgba(0,0,0,.2);
+  z-index:50; display:none; flex-direction:column;
+}
+.compose-header {
+  display:flex; align-items:center; background:#404040; color:#fff;
+  padding:8px 16px; border-radius:8px 8px 0 0; cursor:default; user-select:none; gap:8px;
+}
+.compose-header span { flex:1; font-size:14px; font-weight:500; }
+.compose-hbtn { background:transparent; border:none; color:#fff; cursor:pointer; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:18px; transition:.1s; }
+.compose-hbtn:hover { background:rgba(255,255,255,.15); }
+.compose-field { display:flex; align-items:center; padding:8px 16px; border-bottom:1px solid #e0e0e0; font-size:14px; gap:8px; }
+.compose-field label { color:#5f6368; width:30px; flex-shrink:0; }
+.compose-field input { border:none; outline:none; flex:1; font-size:14px; font-family:inherit; color:#202124; }
+.compose-body { flex:1; min-height:200px; padding:8px 16px; font-size:14px; outline:none; color:#202124; font-family:inherit; overflow-y:auto; }
+.compose-footer { display:flex; align-items:center; padding:8px 16px; gap:8px; }
+.compose-send { padding:8px 20px; background:#1a73e8; color:#fff; border:none; border-radius:20px; font-size:14px; font-weight:500; cursor:pointer; font-family:inherit; transition:.15s; }
+.compose-send:hover { background:#1557b0; }
+
+/* ─── EMAIL OPEN ─── */
+#email-open {
+  display:none; position:fixed; inset:0; background:#fff; z-index:100; overflow-y:auto;
+}
+.eo-topbar {
+  display:flex; align-items:center; gap:4px; padding:8px 16px; border-bottom:1px solid #e0e0e0;
+  position:sticky; top:0; background:#fff; z-index:5;
+}
+.eo-topbar .g-icon-btn { width:36px; height:36px; }
+.eo-sep { width:1px; height:20px; background:#e0e0e0; margin:0 4px; }
+.eo-content { max-width:900px; margin:0 auto; padding:24px 40px 80px; }
+.eo-subject { font-size:22px; font-weight:400; color:#202124; margin-bottom:20px; display:flex; align-items:center; gap:12px; line-height:1.3; }
+.eo-label { background:#e8f0fe; color:#1a73e8; font-size:11px; padding:2px 8px; border-radius:4px; font-weight:500; flex-shrink:0; }
+.eo-meta { display:flex; align-items:flex-start; gap:12px; margin-bottom:24px; }
+.eo-av { width:40px; height:40px; border-radius:50%; background:#b71c1c; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:18px; flex-shrink:0; }
+.eo-details { flex:1; }
+.eo-sender { font-size:14px; font-weight:600; color:#202124; }
+.eo-to { font-size:12px; color:#5f6368; margin-top:2px; }
+.eo-date { font-size:12px; color:#5f6368; margin-left:auto; white-space:nowrap; }
+.eo-body { font-size:14px; line-height:1.75; color:#202124; border:1px solid #e0e0e0; border-radius:8px; padding:32px 40px; }
+.eo-body p { margin-bottom:14px; }
+.camp-name-block { text-align:center; margin:28px 0; }
+.camp-name-block .cn { font-size:26px; font-weight:700; letter-spacing:4px; font-family:Georgia,serif; }
+.camp-name-block .cs { font-size:11px; color:#5f6368; letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+.eo-hr { border:none; border-top:1px solid #e0e0e0; margin:20px 0; }
+.eo-cta { text-align:center; margin:32px 0; }
+.eo-cta-btn { display:inline-block; padding:14px 40px; background:#1a73e8; color:#fff; font-size:15px; font-weight:500; border-radius:24px; cursor:pointer; border:none; transition:.15s; }
+.eo-cta-btn:hover { background:#1557b0; box-shadow:0 2px 8px rgba(26,115,232,.4); }
+.eo-footer { font-size:11px; color:#9aa0a6; margin-top:24px; text-align:center; line-height:1.8; }
+
+/* reply area */
+.eo-reply { border:1px solid #e0e0e0; border-radius:8px; padding:16px; margin-top:24px; cursor:text; }
+.eo-reply-hint { font-size:14px; color:#5f6368; }
+.eo-reply-expand { display:none; flex-direction:column; gap:8px; }
+.eo-reply-expand textarea { border:none; outline:none; font-size:14px; font-family:inherit; color:#202124; resize:none; min-height:80px; width:100%; }
+.eo-reply-footer { display:flex; gap:8px; }
+.eo-reply-send { padding:8px 20px; background:#1a73e8; color:#fff; border:none; border-radius:20px; font-size:14px; font-weight:500; cursor:pointer; }
+.eo-reply-discard { padding:8px 12px; background:transparent; color:#5f6368; border:none; border-radius:20px; font-size:14px; cursor:pointer; }
+.eo-reply-discard:hover { background:#f1f3f4; }
+
+/* ─── SNACKBAR ─── */
+#snackbar {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:#323232; color:#fff; padding:10px 20px; border-radius:4px;
+  font-size:13px; z-index:999; transition:transform .3s, opacity .3s; opacity:0; white-space:nowrap;
+  display:flex; align-items:center; gap:16px;
+}
+#snackbar.show { transform:translateX(-50%) translateY(0); opacity:1; }
+#snackbar .undo { color:#8ab4f8; cursor:pointer; font-weight:500; background:none; border:none; font-size:13px; }
+
+/* ─── LOADING SCREEN ─── */
+#vn-loading {
+  display:none; position:fixed; inset:0; z-index:180;
+  background:#000; align-items:center; justify-content:center; flex-direction:column; gap:24px;
+  opacity:0; transition:opacity .4s;
+}
+#vn-loading.show { display:flex; }
+#vn-loading.fade-in { opacity:1; }
+.loading-logo { font-size:28px; letter-spacing:6px; color:#fff; font-weight:300; font-family:Georgia,serif; opacity:0; transform:translateY(8px); transition:opacity .8s .3s, transform .8s .3s; }
+.loading-logo.show { opacity:1; transform:translateY(0); }
+.loading-bar-wrap { width:260px; height:2px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; }
+.loading-bar { height:100%; width:0; background:#fff; border-radius:2px; transition:width .05s linear; }
+.loading-sub { font-size:11px; color:rgba(255,255,255,.35); letter-spacing:2px; text-transform:uppercase; }
+
+/* ─── VN ─── */
+#vn-overlay { display:none; position:fixed; inset:0; z-index:200; background:#000; }
+.vn-scene { width:100%; height:100%; display:flex; flex-direction:column; position:relative; overflow:hidden; }
+.vn-bg { position:absolute; inset:0; background-image:url('bg_curtain.png'); background-size:cover; background-position:center; }
+
+#vn-sprite {
+  position:absolute;
+  bottom:148px;
+  left:50%;
+  transform:translateX(-50%);
+  height:82vh;
+  max-height:720px;
+  object-fit:contain;
+  object-position:top;
+  filter:drop-shadow(0 16px 40px rgba(0,0,0,.55));
+  transform-origin:bottom center;
+}
+#vn-sprite.enter { animation:sp-enter .55s cubic-bezier(.22,.68,0,1.2) forwards; }
+#vn-sprite.shake { animation:sp-shake .5s ease; }
+#vn-sprite.bounce { animation:sp-bounce .6s ease; }
+@keyframes sp-enter { from{transform:translateX(-50%) translateY(50px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
+@keyframes sp-shake { 0%,100%{transform:translateX(-50%)} 20%{transform:translateX(calc(-50% - 10px))} 40%{transform:translateX(calc(-50% + 10px))} 60%{transform:translateX(calc(-50% - 7px))} 80%{transform:translateX(calc(-50% + 7px))} }
+@keyframes sp-bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 40%{transform:translateX(-50%) translateY(-22px)} 70%{transform:translateX(-50%) translateY(-8px)} }
+
+.vn-box {
+  position:absolute; bottom:0; left:0; right:0;
+  background:linear-gradient(180deg, rgba(4,6,14,.88) 0%, rgba(2,4,10,.97) 100%);
+  border-top:3px solid #1a3a6e;
+  min-height:160px;
+  padding:0 0 6px 0;
+  cursor:pointer; user-select:none;
+  box-shadow: 0 -4px 32px rgba(0,0,0,.5);
+}
+/* blue accent line at very top */
+.vn-box::before {
+  content:'';
+  position:absolute; top:-3px; left:0; right:0; height:3px;
+  background: linear-gradient(90deg, #1565c0 0%, #42a5f5 40%, #1565c0 100%);
+}
+/* name tag — blue diagonal strip like DR */
+.vn-name-bar {
+  display:flex; align-items:stretch;
+  margin-bottom:0; position:relative; width:fit-content;
+  margin-top:-1px;
+}
+.vn-name-bg {
+  background:linear-gradient(90deg, #1040a0 0%, #1a5ccc 70%, transparent 100%);
+  padding:7px 32px 7px 28px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 100%, 0 100%);
+  display:flex; align-items:center;
+}
+.vn-name {
+  font-family:'Nunito', 'M PLUS Rounded 1c', sans-serif;
+  font-size:19px; font-weight:900;
+  color:#fff;
+  letter-spacing:1.5px;
+  text-shadow: 0 2px 8px rgba(0,0,80,.6), 0 0 20px rgba(80,160,255,.3);
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.vn-name-speaking {
+  font-family:'Nunito', sans-serif;
+  font-size:10px; font-weight:800;
+  color:rgba(255,255,255,.5);
+  letter-spacing:3px; text-transform:uppercase;
+  align-self:center;
+  margin-left:16px;
+  padding-left:16px;
+  border-left: 1px solid rgba(255,255,255,.15);
+}
+.vn-text-area {
+  padding:14px 44px 28px 28px;
+}
+.vn-text {
+  font-family:'Nunito', 'M PLUS Rounded 1c', sans-serif;
+  font-size:18px; font-weight:700;
+  line-height:1.65;
+  color:#f0f4ff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.8);
+  min-height:54px;
+}
+/* advance arrow */
+.vn-box::after {
+  content:''; position:absolute; bottom:14px; right:24px;
+  width:10px; height:10px;
+  border-right:3px solid rgba(100,160,255,.6);
+  border-bottom:3px solid rgba(100,160,255,.6);
+  transform:rotate(45deg);
+  animation:blink 1.2s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.15} }
+
+/* ─── DISCORD CARD ─── */
+#vn-discord {
+  display:none; position:absolute; inset:0;
+  background:rgba(0,0,0,.75); backdrop-filter:blur(4px);
+  align-items:center; justify-content:center; z-index:10;
+}
+.dc-card {
+  width:480px; max-width:92vw;
+  background:#111118;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;
+  overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.7);
+}
+.dc-top { background:#0f0f15; padding:20px 28px 18px; border-bottom:1px solid rgba(255,255,255,.06); }
+.dc-title { font-size:11px; text-transform:uppercase; letter-spacing:2px; color:rgba(255,255,255,.3); margin-bottom:6px; }
+.dc-event { font-size:19px; font-weight:600; color:#fff; line-height:1.3; }
+.dc-body { padding:20px 28px; display:flex; flex-direction:column; gap:14px; }
+.dc-row { font-size:13px; color:rgba(255,255,255,.55); line-height:1.6; }
+.dc-row b { color:rgba(255,255,255,.85); font-weight:500; }
+.dc-tag { display:inline-block; background:rgba(255,255,255,.06); border-radius:4px; padding:2px 8px; font-size:12px; color:rgba(255,255,255,.5); margin-top:2px; }
+.dc-divider { height:1px; background:rgba(255,255,255,.06); }
+.dc-contact { padding:20px 28px; display:flex; align-items:center; gap:14px; }
+.dc-discord-icon { width:36px; height:36px; background:#5865F2; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.dc-contact-text { flex:1; }
+.dc-contact-label { font-size:11px; color:rgba(255,255,255,.3); text-transform:uppercase; letter-spacing:1px; margin-bottom:2px; }
+.dc-contact-handle { font-size:16px; font-weight:600; color:#fff; }
+.dc-open-btn { padding:8px 18px; background:#5865F2; color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; transition:.15s; text-decoration:none; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.dc-open-btn:hover { background:#4752C4; }
+</style>
+</head>
+<body>
+
+<!-- ─── GMAIL ─── -->
+<div id="gmail-shell">
+
+  <!-- TOPBAR -->
+  <div class="g-topbar">
+    <a class="g-logo" href="#">
+      <svg viewBox="0 0 36 28" fill="none"><path d="M0 4.8C0 2.15 2.15 0 4.8 0h26.4C33.85 0 36 2.15 36 4.8v18.4C36 25.85 33.85 28 31.2 28H4.8C2.15 28 0 25.85 0 23.2V4.8z" fill="#fff"/><path d="M0 4.8L18 16 36 4.8V4.8C36 2.15 33.85 0 31.2 0H4.8C2.15 0 0 2.15 0 4.8z" fill="#EA4335"/><path d="M0 4.8v18.4C0 25.85 2.15 28 4.8 28H9V11.4L0 4.8z" fill="#34A853"/><path d="M36 4.8v18.4C36 25.85 33.85 28 31.2 28H27V11.4L36 4.8z" fill="#FBBC05"/><path d="M9 28h18V11.4L18 16 9 11.4V28z" fill="#4285F4"/></svg>
+      <span class="g-logo-text">Gmail</span>
+    </a>
+    <div class="g-search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#5f6368"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" placeholder="Поиск в Почте" id="search-input" oninput="doSearch(this.value)">
+      <button class="g-icon-btn" style="width:32px;height:32px;" onclick="document.getElementById('search-input').value='';doSearch('');" title="Очистить">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#5f6368" id="search-clear" style="display:none"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="topbar-right">
+      <button class="g-icon-btn" title="Справка">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+      </button>
+      <button class="g-icon-btn" title="Настройки">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+      <button class="g-icon-btn" title="Приложения Google">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM6 14c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM6 20c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+      </button>
+      <div class="g-avatar" title="Аккаунт Google">М</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="g-main">
+
+    <!-- SIDEBAR -->
+    <div class="g-sidebar">
+      <button class="compose-btn" onclick="openCompose()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+        Написать
+      </button>
+      <div class="nav-item active" id="nav-inbox" onclick="navTo('inbox',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+        Входящие <span class="nav-count" id="unread-badge">1</span>
+      </div>
+      <div class="nav-item" id="nav-starred" onclick="navTo('starred',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        Помеченные
+      </div>
+      <div class="nav-item" id="nav-snoozed" onclick="navTo('snoozed',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
+        Отложенные
+      </div>
+      <div class="nav-item" id="nav-sent" onclick="navTo('sent',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        Отправленные
+      </div>
+      <div class="nav-item" id="nav-drafts" onclick="navTo('drafts',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+        Черновики <span class="nav-count" id="drafts-badge" style="display:none"></span>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" id="nav-spam" onclick="navTo('spam',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        Спам
+      </div>
+      <div class="nav-item" id="nav-trash" onclick="navTo('trash',this)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>
+        Корзина
+      </div>
+    </div>
+
+    <!-- INBOX PANEL -->
+    <div class="g-inbox-panel">
+      <!-- Toolbar -->
+      <div class="inbox-toolbar" id="inbox-toolbar">
+        <button class="tb-btn" id="master-check-btn" onclick="masterToggle()" title="Выбрать всё">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" id="master-check-icon"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2z"/></svg>
+        </button>
+        <button class="tb-btn" onclick="refreshInbox()" title="Обновить">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <button class="tb-btn" title="Ещё">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        </button>
+        <div class="tb-sep"></div>
+        <span class="tb-label" id="page-label">1–5 из 5</span>
+        <div style="margin-left:auto;display:flex;gap:2px;">
+          <button class="tb-btn" title="Предыдущая страница" disabled style="opacity:.4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
+          <button class="tb-btn" title="Следующая страница" disabled style="opacity:.4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action bar (shown when items selected) -->
+      <div class="inbox-action-bar" id="action-bar">
+        <button class="action-btn" onclick="archiveSelected()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg>
+          В архив
+        </button>
+        <button class="action-btn" onclick="trashSelected()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+          Удалить
+        </button>
+        <button class="action-btn" onclick="markReadSelected()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          Прочитано
+        </button>
+        <button class="action-btn" onclick="markUnreadSelected()">
+          Непрочитанное
+        </button>
+        <button class="action-btn" onclick="spamSelected()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          В спам
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="inbox-tabs" id="inbox-tabs">
+        <div class="tab-btn active" onclick="switchTab('primary',this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          Входящие
+        </div>
+        <div class="tab-btn" onclick="switchTab('social',this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          Социальные
+        </div>
+        <div class="tab-btn" onclick="switchTab('promo',this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+          Промоакции
+        </div>
+      </div>
+
+      <!-- Email list -->
+      <div class="email-list" id="email-list">
+        <!-- rows injected by JS -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── COMPOSE MODAL ─── -->
+<div id="compose-modal">
+  <div class="compose-header">
+    <span>Новое сообщение</span>
+    <button class="compose-hbtn" onclick="minimizeCompose()" title="Свернуть">─</button>
+    <button class="compose-hbtn" onclick="closeCompose()" title="Закрыть">✕</button>
+  </div>
+  <div class="compose-field"><label>Кому</label><input id="c-to" type="text" placeholder=""></div>
+  <div class="compose-field"><label>Тема</label><input id="c-subj" type="text" placeholder=""></div>
+  <div class="compose-body" id="c-body" contenteditable="true"></div>
+  <div class="compose-footer">
+    <button class="compose-send" onclick="sendCompose()">Отправить</button>
+    <button class="g-icon-btn" title="Удалить черновик" onclick="closeCompose()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ─── EMAIL OPEN ─── -->
+<div id="email-open">
+  <div class="eo-topbar">
+    <button class="g-icon-btn" onclick="closeEmail()" title="Назад">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    </button>
+    <div class="eo-sep"></div>
+    <button class="g-icon-btn" onclick="trashOpenEmail()" title="Удалить">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+    </button>
+    <button class="g-icon-btn" onclick="archiveOpenEmail()" title="В архив">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg>
+    </button>
+    <button class="g-icon-btn" onclick="markUnreadOpen()" title="Отметить непрочитанным">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </button>
+    <button class="g-icon-btn" id="eo-star-btn" onclick="toggleOpenStar()" title="Пометить">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="eo-star-icon"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zm-10 6.16l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></svg>
+    </button>
+    <button class="g-icon-btn" onclick="spamOpenEmail()" title="В спам">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+    </button>
+    <div style="margin-left:auto; display:flex; gap:2px;">
+      <button class="g-icon-btn" title="Предыдущее письмо" disabled style="opacity:.4">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      </button>
+      <button class="g-icon-btn" title="Следующее письмо" disabled style="opacity:.4">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="eo-content">
+    <div class="eo-subject">
+      🐻 Особое приглашение: Лагерь «Новая Надежда»
+      <span class="eo-label">Важное</span>
+    </div>
+    <div class="eo-meta">
+      <div class="eo-av">🐻</div>
+      <div class="eo-details">
+        <div class="eo-sender">Администрация Лагеря «Новая Надежда» <span style="font-weight:400;color:#5f6368;">&lt;camp-hope@new-hope-academy.edu&gt;</span></div>
+        <div class="eo-to">кому: абсолют &lt;you@gmail.com&gt;</div>
+      </div>
+      <div class="eo-date">28 июня 2026, 00:01</div>
+    </div>
+
+    <div class="eo-body">
+      <p class="greeting">Уважаемый Абсолют,</p>
+      <p>Вы получили это письмо, потому что вас <strong>выбрали</strong>. Не случайно — нет-нет. Вы особенные.</p>
+      <p>Академия «Новой Надежды» приглашает вас принять участие в уникальной летней программе, которая навсегда останется в вашей памяти.</p>
+      <div class="camp-name-block">
+        <div class="cn">ЛАГЕРЬ «НОВАЯ НАДЕЖДА»</div>
+        <div class="cs">Лето · Дружба · Надежда · Абсолюты</div>
+      </div>
+      <hr class="eo-hr">
+      <p>Нас ждут:</p>
+      <p>
+        🌲 <strong>Просторная территория</strong> с уютными корпусами и залами для отдыха<br>
+        🎯 <strong>Совместные активности</strong> для раскрытия ваших талантов<br>
+        🍽️ <strong>Питание три раза в день</strong> — приготовленное с заботой<br>
+        🤝 <strong>Новые знакомства</strong> — вы встретите таких же уникальных людей
+      </p>
+      <hr class="eo-hr">
+      <p>Всего <strong>16 мест</strong>. Ваш куратор лично встретит вас по прибытии.</p>
+      <div class="eo-cta">
+        <button class="eo-cta-btn" onclick="startLoading()">Принять приглашение →</button>
+      </div>
+      <hr class="eo-hr">
+      <div class="eo-footer">
+        © 2026 Академия «Новой Надежды» · Лагерь «Новая Надежда»<br>
+        <a href="#" style="color:#1a73e8;">Отписаться от рассылки</a>
+      </div>
+    </div>
+
+    <!-- Reply area -->
+    <div class="eo-reply" id="eo-reply" onclick="expandReply()">
+      <div class="eo-reply-hint" id="eo-reply-hint">Ответить Администрации Лагеря...</div>
+      <div class="eo-reply-expand" id="eo-reply-expand">
+        <textarea id="eo-reply-text" placeholder="Написать ответ..."></textarea>
+        <div class="eo-reply-footer">
+          <button class="eo-reply-send" onclick="sendReply(event)">Отправить</button>
+          <button class="eo-reply-discard" onclick="collapseReply(event)">Отменить</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── SNACKBAR ─── -->
+<div id="snackbar">
+  <span id="snackbar-text"></span>
+  <button class="undo" id="snackbar-undo" onclick="undoAction()" style="display:none">ОТМЕНА</button>
+</div>
+
+<!-- ─── LOADING SCREEN ─── -->
+<div id="vn-loading">
+  <div class="loading-logo" id="loading-logo">ЛАГЕРЬ «НОВАЯ НАДЕЖДА»</div>
+  <div class="loading-bar-wrap"><div class="loading-bar" id="loading-bar"></div></div>
+  <div class="loading-sub">Загрузка...</div>
+</div>
+
+<!-- ─── VN ─── -->
+<div id="vn-overlay">
+  <div class="vn-scene">
+    <div class="vn-bg"></div>
+    <img id="vn-sprite" src="" alt="" draggable="false">
+    <div class="vn-box" onclick="advanceScene()">
+      <div class="vn-name-bar">
+        <div class="vn-name-bg">
+          <div class="vn-name">Монокума</div>
+        </div>
+        <div class="vn-name-speaking">SPEAKING</div>
+      </div>
+      <div class="vn-text-area">
+        <div class="vn-text" id="vn-text"></div>
+      </div>
+    </div>
+    <!-- Discord card -->
+    <div id="vn-discord">
+      <div class="dc-card">
+        <div class="dc-top">
+          <div class="dc-title">SCP: Secret Laboratory · RP Event</div>
+          <div class="dc-event">Лагерь «Новая Надежда»</div>
+        </div>
+        <div class="dc-body">
+          <div class="dc-row">Ивент проводится <b>строго по записи</b>. Для участия напишите организатору.</div>
+          <div class="dc-row">
+            <span class="dc-tag">⚠ Серьёзный отбор игроков</span>
+            <span class="dc-tag">16 слотов</span>
+          </div>
+          <div class="dc-divider"></div>
+        </div>
+        <div class="dc-contact">
+          <div class="dc-discord-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.032.056a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+          </div>
+          <div class="dc-contact-text">
+            <div class="dc-contact-label">Написать организатору</div>
+            <div class="dc-contact-handle">@spirit2038</div>
+          </div>
+          <a class="dc-open-btn" href="https://discord.com/users/spirit2038" target="_blank">
+            Открыть Discord
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUDIO -->
+<audio id="bgm" src="monokuma_bgm.mp3" loop preload="auto"></audio>
+<audio id="sfx-upupupupu" src="upupupupu.ogg" preload="auto"></audio>
+<audio id="sfx-hmm" src="hmm.ogg" preload="auto"></audio>
+<audio id="sfx-ofcourse" src="ofcourse.ogg" preload="auto"></audio>
+
+<script>
+/* ══════════════════════════════════════
+   EMAIL DATA
+══════════════════════════════════════ */
+const EMAIL_DATA = [
+  { id:'e1', from:'Google', addr:'no-reply@google.com', subject:'Активность в аккаунте', snippet:'Новый вход обнаружен 14 июн', date:'14 июн', color:'#1565c0', letter:'Г', read:true, starred:false, tab:'primary', folder:'inbox',
+    body:'Мы обнаружили новый вход в ваш аккаунт Google 14 июня в 18:42 (по московскому времени).\n\nУстройство: Windows · Chrome\nМестоположение: Москва, Россия\n\nЕсли это были вы, никаких действий не требуется. Если нет — немедленно смените пароль и проверьте настройки безопасности аккаунта.\n\nС уважением, команда безопасности Google.' },
+  { id:'e2', from:'Discord', addr:'noreply@discord.com', subject:'Ваш сервер получил новых участников', snippet:'7 новых пользователей присоединились', date:'12 июн', color:'#5865F2', letter:'D', read:true, starred:false, tab:'social', folder:'inbox',
+    body:'За последние 24 часа к вашему серверу присоединились 7 новых участников.\n\nПоследние вступившие:\n• Nexus_77\n• silent_wave\n• arkham_echo\n• и ещё 4 человека\n\nОткройте Discord, чтобы поприветствовать их!' },
+  { id:'e3', from:'Northside College Admin', addr:'admin@northside.edu', subject:'Расписание на следующий семестр', snippet:'Уважаемый студент, публикуем обновлённое...', date:'10 июн', color:'#2e7d32', letter:'N', read:true, starred:false, tab:'primary', folder:'inbox',
+    body:'Уважаемый студент,\n\nПубликуем обновлённое расписание занятий на следующий семестр. Обратите внимание на изменения в расписании пятницы — ряд занятий перенесён на утро.\n\nС полным расписанием можно ознакомиться в личном кабинете на сайте college.edu/schedule.\n\nПо вопросам обращайтесь в деканат.\n\nС уважением,\nАдминистрация Northside College.' },
+  { id:'e4', from:'Администрация Лагеря «Новая Надежда»', addr:'camp-hope@new-hope-academy.edu', subject:'Особое приглашение для Абсолютов', snippet:'Приглашаем вас провести незабываемое лето...', date:'сейчас', color:'#b71c1c', letter:'🐻', read:false, starred:true, tab:'primary', folder:'inbox', special:true, body:'' },
+  { id:'e5', from:'Яндекс.Почта', addr:'notify@yandex.ru', subject:'Ваш ящик почти заполнен', snippet:'Осталось 120 МБ свободного места...', date:'3 июн', color:'#c62828', letter:'Я', read:true, starred:false, tab:'promo', folder:'inbox',
+    body:'Уважаемый пользователь,\n\nВаш почтовый ящик заполнен на 94%. Осталось всего 120 МБ свободного места.\n\nЧтобы продолжать получать письма без ограничений, удалите ненужные сообщения или расширьте хранилище.\n\nПерейти в настройки: mail.yandex.ru/settings\n\nС уважением, команда Яндекс.Почты.' },
+];
+
+let currentTab = 'primary';
+let currentNav = 'inbox';
+let selectedIds = new Set();
+let undoStack = [];
+let draftCount = 0;
+
+/* ── render ── */
+function getVisibleEmails() {
+  return EMAIL_DATA.filter(e => {
+    if (currentNav === 'trash')   return e.folder === 'trash';
+    if (currentNav === 'spam')    return e.folder === 'spam';
+    if (currentNav === 'sent')    return e.folder === 'sent';
+    if (currentNav === 'drafts')  return e.folder === 'drafts';
+    if (currentNav === 'starred') return e.starred && e.folder === 'inbox';
+    if (currentNav === 'snoozed') return e.folder === 'snoozed';
+    // inbox
+    if (currentTab === 'primary') return e.folder === 'inbox' && e.tab === 'primary';
+    if (currentTab === 'social')  return e.folder === 'inbox' && e.tab === 'social';
+    if (currentTab === 'promo')   return e.folder === 'inbox' && e.tab === 'promo';
+    return false;
+  });
+}
+
+function renderList() {
+  const list = document.getElementById('email-list');
+  const emails = getVisibleEmails();
+  selectedIds.clear();
+  updateActionBar();
+
+  if (emails.length === 0) {
+    list.innerHTML = `<div class="empty-state"><svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg><p>Писем нет</p></div>`;
+    return;
+  }
+
+  list.innerHTML = emails.map(e => `
+    <div class="email-row ${e.read ? '' : 'unread'} ${selectedIds.has(e.id) ? 'selected' : ''}"
+         id="row-${e.id}" onclick="openEmail('${e.id}')">
+      <div class="e-check ${selectedIds.has(e.id)?'on':''}" onclick="toggleCheck(event,'${e.id}')"></div>
+      <span class="e-star ${e.starred?'on':''}" onclick="toggleStar(event,'${e.id}')">${e.starred?'★':'☆'}</span>
+      <div class="e-avatar" style="background:${e.color};font-size:${e.letter.length>1?'18px':'14px'}">${e.letter}</div>
+      <div class="e-content">
+        <span class="e-sender">${e.from}</span>
+        <span class="e-mid">
+          <span class="e-subject">${e.subject}</span>
+          <span class="e-snippet"> — ${e.snippet}</span>
+        </span>
+      </div>
+      <span class="e-date" style="${e.special?'color:#d32f2f;font-weight:600;':''}">${e.date}</span>
+      <div class="e-quick">
+        <button class="tb-btn" onclick="trashRow(event,'${e.id}')" title="Удалить"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+        <button class="tb-btn" onclick="archiveRow(event,'${e.id}')" title="В архив"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg></button>
+      </div>
+    </div>
+  `).join('');
+
+  updatePageLabel();
+  updateUnreadBadge();
+}
+
+function updatePageLabel() {
+  const n = getVisibleEmails().length;
+  document.getElementById('page-label').textContent = n > 0 ? `1–${n} из ${n}` : '0 из 0';
+}
+
+function updateUnreadBadge() {
+  const n = EMAIL_DATA.filter(e => !e.read && e.folder==='inbox').length;
+  const el = document.getElementById('unread-badge');
+  el.textContent = n || '';
+  el.style.display = n ? '' : 'none';
+}
+
+/* ── nav ── */
+function navTo(name, el) {
+  currentNav = name;
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  const tabs = document.getElementById('inbox-tabs');
+  tabs.style.display = (name === 'inbox') ? 'flex' : 'none';
+  renderList();
+}
+
+function switchTab(name, el) {
+  currentTab = name;
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+/* ── selection ── */
+function toggleCheck(e, id) {
+  e.stopPropagation();
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  updateActionBar();
+  renderList(); // re-render to reflect selection
+  // restore selection visuals without full re-render (cheaper)
+}
+
+function masterToggle() {
+  const visible = getVisibleEmails();
+  if (selectedIds.size === visible.length && visible.length > 0) {
+    selectedIds.clear();
+  } else {
+    visible.forEach(e => selectedIds.add(e.id));
+  }
+  updateActionBar();
+  renderList();
+}
+
+function updateActionBar() {
+  const bar = document.getElementById('action-bar');
+  bar.classList.toggle('visible', selectedIds.size > 0);
+}
+
+/* ── actions ── */
+function archiveSelected() {
+  const ids = [...selectedIds];
+  ids.forEach(id => { const e = EMAIL_DATA.find(x=>x.id===id); if(e) e.folder='archive'; });
+  selectedIds.clear();
+  renderList();
+  showSnackbar(`Перемещено в архив: ${ids.length}`, true, ()=>{ ids.forEach(id=>{ const e=EMAIL_DATA.find(x=>x.id===id); if(e) e.folder='inbox'; }); renderList(); });
+}
+
+function trashSelected() {
+  const ids = [...selectedIds];
+  ids.forEach(id => { const e = EMAIL_DATA.find(x=>x.id===id); if(e) e.folder='trash'; });
+  selectedIds.clear();
+  renderList();
+  showSnackbar(`Удалено: ${ids.length}`, true, ()=>{ ids.forEach(id=>{ const e=EMAIL_DATA.find(x=>x.id===id); if(e) e.folder='inbox'; }); renderList(); });
+}
+
+function markReadSelected() {
+  [...selectedIds].forEach(id=>{ const e=EMAIL_DATA.find(x=>x.id===id); if(e) e.read=true; });
+  selectedIds.clear(); renderList();
+}
+
+function markUnreadSelected() {
+  [...selectedIds].forEach(id=>{ const e=EMAIL_DATA.find(x=>x.id===id); if(e) e.read=false; });
+  selectedIds.clear(); renderList();
+}
+
+function spamSelected() {
+  const ids = [...selectedIds];
+  ids.forEach(id=>{ const e=EMAIL_DATA.find(x=>x.id===id); if(e) e.folder='spam'; });
+  selectedIds.clear(); renderList();
+  showSnackbar('Помечено как спам', true, ()=>{ ids.forEach(id=>{ const e=EMAIL_DATA.find(x=>x.id===id); if(e) e.folder='inbox'; }); renderList(); });
+}
+
+function trashRow(e, id) { e.stopPropagation(); selectedIds = new Set([id]); trashSelected(); }
+function archiveRow(e, id) { e.stopPropagation(); selectedIds = new Set([id]); archiveSelected(); }
+
+function toggleStar(e, id) {
+  e.stopPropagation();
+  const em = EMAIL_DATA.find(x=>x.id===id);
+  if(em) em.starred = !em.starred;
+  renderList();
+}
+
+/* ── search ── */
+function doSearch(q) {
+  document.getElementById('search-clear').style.display = q ? 'block' : 'none';
+  // filter inline — search in subject+from+snippet
+  const list = document.getElementById('email-list');
+  if(!q) { renderList(); return; }
+  const emails = EMAIL_DATA.filter(e=>
+    (e.from+e.subject+e.snippet).toLowerCase().includes(q.toLowerCase())
+  );
+  if(emails.length===0){ list.innerHTML='<div class="empty-state"><p>Писем не найдено</p></div>'; return; }
+  list.innerHTML = emails.map(e=>`
+    <div class="email-row ${e.read?'':'unread'}" onclick="openEmail('${e.id}')">
+      <div class="e-check" onclick="toggleCheck(event,'${e.id}')"></div>
+      <span class="e-star ${e.starred?'on':''}" onclick="toggleStar(event,'${e.id}')">${e.starred?'★':'☆'}</span>
+      <div class="e-avatar" style="background:${e.color};font-size:${e.letter.length>1?'18px':'14px'}">${e.letter}</div>
+      <div class="e-content">
+        <span class="e-sender">${e.from}</span>
+        <span class="e-mid"><span class="e-subject">${e.subject}</span><span class="e-snippet"> — ${e.snippet}</span></span>
+      </div>
+      <span class="e-date">${e.date}</span>
+    </div>`).join('');
+}
+
+/* ── refresh ── */
+function refreshInbox() {
+  const btn = document.querySelector('.inbox-toolbar .tb-btn:nth-child(2) svg');
+  if(btn){ btn.style.animation='spin .5s linear'; setTimeout(()=>btn.style.animation='',500); }
+  renderList();
+}
+
+/* ── open email ── */
+let openEmailId = null;
+
+function populateEmailOpen(em) {
+  // avatar
+  const av = document.querySelector('.eo-av');
+  av.textContent = em.letter;
+  av.style.background = em.color;
+  av.style.fontSize = em.letter.length > 1 ? '18px' : '16px';
+  // sender / to / date
+  document.querySelector('.eo-sender').innerHTML = em.from + ' <span style="font-weight:400;color:#5f6368;">&lt;' + em.addr + '&gt;</span>';
+  document.querySelector('.eo-to').textContent = 'кому: вы <you@gmail.com>';
+  document.querySelector('.eo-date').textContent = em.date;
+  // subject — replace text node before the label span
+  const subj = document.querySelector('.eo-subject');
+  subj.childNodes[0].textContent = em.subject + ' ';
+  // body
+  const body = document.querySelector('.eo-body');
+  if (em.special) {
+    body.innerHTML = `
+      <p class="greeting">Уважаемый Абсолют,</p>
+      <p>Вы получили это письмо, потому что вас <strong>выбрали</strong>. Не случайно — нет-нет. Вы особенные.</p>
+      <p>Академия «Новой Надежды» приглашает вас принять участие в уникальной летней программе, которая навсегда останется в вашей памяти.</p>
+      <div class="camp-name-block"><div class="cn">ЛАГЕРЬ «НОВАЯ НАДЕЖДА»</div><div class="cs">Лето · Дружба · Надежда · Абсолюты</div></div>
+      <hr class="eo-hr">
+      <p>🌲 <strong>Просторная территория</strong> с уютными корпусами и залами<br>
+         🎯 <strong>Совместные активности</strong> для раскрытия талантов<br>
+         🍽️ <strong>Питание три раза в день</strong><br>
+         🤝 <strong>Новые знакомства</strong> с такими же уникальными людьми</p>
+      <hr class="eo-hr">
+      <p>Всего <strong>16 мест</strong>. Ваш куратор лично встретит вас по прибытии.</p>
+      <div class="eo-cta"><button class="eo-cta-btn" onclick="startLoading()">Принять приглашение →</button></div>
+      <hr class="eo-hr">
+      <div class="eo-footer">© 2026 Академия «Новой Надежды» · <a href="#" style="color:#1a73e8;">Отписаться</a></div>`;
+  } else {
+    // render full body text with line breaks
+    const lines = (em.body || em.snippet).split('\n');
+    body.innerHTML = lines.map(l => l.trim() === '' ? '<br>' : '<p style="margin-bottom:10px;">' + l + '</p>').join('');
+  }
+  // reply block: show only for special, update hint text
+  const replyEl = document.getElementById('eo-reply');
+  if (em.special) {
+    replyEl.style.display = 'block';
+    document.getElementById('eo-reply-hint').textContent = 'Ответить ' + em.from + '...';
+  } else {
+    replyEl.style.display = 'none';
+  }
+  collapseReply();
+}
+
+function openEmail(id) {
+  if(id === undefined){ // called from invite row directly
+    id = 'e4';
+  }
+  openEmailId = id;
+  const em = EMAIL_DATA.find(x=>x.id===id);
+  if(!em) return;
+  em.read = true;
+  renderList();
+
+  populateEmailOpen(em);
+  document.getElementById('email-open').style.display = 'block';
+  document.getElementById('email-open').scrollTop = 0;
+  updateOpenStar(em.starred);
+}
+
+function closeEmail() {
+  document.getElementById('email-open').style.display='none';
+  openEmailId = null;
+  collapseReply();
+}
+
+function trashOpenEmail() {
+  if(!openEmailId) return;
+  const em = EMAIL_DATA.find(x=>x.id===openEmailId);
+  if(em){ em.folder='trash'; }
+  closeEmail(); renderList();
+  showSnackbar('Письмо удалено', true, ()=>{ if(em) em.folder='inbox'; renderList(); });
+}
+
+function archiveOpenEmail() {
+  if(!openEmailId) return;
+  const em = EMAIL_DATA.find(x=>x.id===openEmailId);
+  if(em){ em.folder='archive'; }
+  closeEmail(); renderList();
+  showSnackbar('Перемещено в архив', true, ()=>{ if(em) em.folder='inbox'; renderList(); });
+}
+
+function markUnreadOpen() {
+  if(!openEmailId) return;
+  const em = EMAIL_DATA.find(x=>x.id===openEmailId);
+  if(em){ em.read=false; }
+  closeEmail(); renderList();
+  showSnackbar('Отмечено как непрочитанное', false);
+}
+
+function spamOpenEmail() {
+  if(!openEmailId) return;
+  const em = EMAIL_DATA.find(x=>x.id===openEmailId);
+  if(em){ em.folder='spam'; }
+  closeEmail(); renderList();
+  showSnackbar('Помечено как спам', true, ()=>{ if(em){ em.folder='inbox'; } renderList(); });
+}
+
+function updateOpenStar(on) {
+  const icon = document.getElementById('eo-star-icon');
+  if(on) icon.innerHTML='<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>';
+  else   icon.innerHTML='<path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zm-10 6.16l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/>';
+  icon.setAttribute('fill', on ? '#f4b400' : 'currentColor');
+}
+
+function toggleOpenStar() {
+  if(!openEmailId) return;
+  const em = EMAIL_DATA.find(x=>x.id===openEmailId);
+  if(!em) return;
+  em.starred = !em.starred;
+  updateOpenStar(em.starred);
+  renderList();
+}
+
+/* ── reply ── */
+function expandReply() {
+  document.getElementById('eo-reply-hint').style.display='none';
+  document.getElementById('eo-reply-expand').style.display='flex';
+  document.getElementById('eo-reply-text').focus();
+}
+function collapseReply(e) {
+  if(e) e.stopPropagation();
+  document.getElementById('eo-reply-hint').style.display='';
+  document.getElementById('eo-reply-expand').style.display='none';
+  document.getElementById('eo-reply-text').value='';
+}
+function sendReply(e) {
+  e.stopPropagation();
+  collapseReply();
+  showSnackbar('Ответ отправлен', false);
+}
+
+/* ── compose ── */
+let composeMinimized = false;
+function openCompose() {
+  document.getElementById('compose-modal').style.display='flex';
+  composeMinimized = false;
+  document.getElementById('c-to').focus();
+}
+function closeCompose() {
+  const subj = document.getElementById('c-subj').value;
+  const body = document.getElementById('c-body').textContent;
+  if(subj || body){
+    draftCount++;
+    document.getElementById('drafts-badge').textContent = draftCount;
+    document.getElementById('drafts-badge').style.display='';
+    showSnackbar('Черновик сохранён', false);
+  }
+  document.getElementById('compose-modal').style.display='none';
+  document.getElementById('c-to').value='';
+  document.getElementById('c-subj').value='';
+  document.getElementById('c-body').textContent='';
+}
+function minimizeCompose() {
+  composeMinimized = !composeMinimized;
+  const modal = document.getElementById('compose-modal');
+  modal.style.height = composeMinimized ? '44px' : '';
+  modal.style.overflow = composeMinimized ? 'hidden' : '';
+}
+function sendCompose() {
+  const to = document.getElementById('c-to').value.trim();
+  if(!to){ document.getElementById('c-to').focus(); return; }
+  showSnackbar('Сообщение отправлено', false);
+  document.getElementById('compose-modal').style.display='none';
+  document.getElementById('c-to').value='';
+  document.getElementById('c-subj').value='';
+  document.getElementById('c-body').textContent='';
+}
+
+/* ── snackbar ── */
+let snackTimer = null;
+let undoFn = null;
+function showSnackbar(text, withUndo, fn) {
+  clearTimeout(snackTimer);
+  undoFn = fn || null;
+  document.getElementById('snackbar-text').textContent = text;
+  document.getElementById('snackbar-undo').style.display = withUndo ? '' : 'none';
+  const sb = document.getElementById('snackbar');
+  sb.classList.add('show');
+  snackTimer = setTimeout(()=>sb.classList.remove('show'), 4000);
+}
+function undoAction() {
+  if(undoFn){ undoFn(); undoFn=null; }
+  document.getElementById('snackbar').classList.remove('show');
+}
+
+/* ══════════════════════════════════════
+   LOADING → VN
+══════════════════════════════════════ */
+function startLoading() {
+  closeEmail();
+  const el = document.getElementById('vn-loading');
+  el.classList.add('show');
+  requestAnimationFrame(()=>{ el.classList.add('fade-in'); });
+  setTimeout(()=> document.getElementById('loading-logo').classList.add('show'), 200);
+
+  // animate bar
+  let pct = 0;
+  const bar = document.getElementById('loading-bar');
+  const interval = setInterval(()=>{
+    pct += Math.random() * 3.5 + 0.5;
+    if(pct >= 100){ pct=100; clearInterval(interval); }
+    bar.style.width = pct + '%';
+  }, 60);
+
+  // after ~6s → start VN first (z-index:200 covers loading), then remove loading
+  setTimeout(()=>{
+    startVN(); // show VN under loading overlay
+    el.style.transition = 'opacity .8s';
+    el.style.opacity = '0';
+    setTimeout(()=>{
+      el.classList.remove('show','fade-in');
+      el.style.opacity='';
+      el.style.transition='';
+      document.getElementById('loading-logo').classList.remove('show');
+      bar.style.width='0';
+      // startVN already called above
+    }, 850);
+  }, 5800);
+}
+
+/* ══════════════════════════════════════
+   VN
+══════════════════════════════════════ */
+const SPRITES = {
+  idle:'idle.webp', happy:'happy.webp', laugh:'laugh.webp',
+  littlelaugh:'littlelaugh.webp', angry:'angry.webp',
+  idleandlittleangry:'idleandlittleangry.webp',
+  interesting:'interesting.webp', sad:'sad.webp',
+};
+
+// sfx: play only on specific scenes, not every click
+// 'upupupupu' = 0,6,9  'hmm' = 3,7  'ofcourse' = 1
+const scenes = [
+  { sprite:'idle',               anim:'enter',   sfx:'upupupupu',
+    text:'Упупупупу~! Добро пожаловать, добро пожаловать! Я так долго вас ждал — вы наконец здесь!' },
+  { sprite:'happy',              anim:null,       sfx:'ofcourse',
+    text:'Разрешите представиться! Я — Монокума, ваш любимый директор лагеря. И этот лагерь... он просто создан ДЛЯ ВАС!' },
+  { sprite:'laugh',              anim:'bounce',   sfx:null,
+    text:'Только посмотрите вокруг! Корпуса, залы, уютная атмосфера... Всё это — ваш новый дом на время лагеря. Упупупу~' },
+  { sprite:'happy',              anim:null,       sfx:null,
+    text:'Знаете, я очень долго готовился к этому моменту. Каждая деталь продумана. Каждый уголок — с душой. Для вас!' },
+  { sprite:'interesting',        anim:null,       sfx:'hmm',
+    text:'Каждый из вас — Абсолют. Абсолютный Талант, Абсолютная Надежда... У каждого есть то, что делает его по-настоящему уникальным.' },
+  { sprite:'littlelaugh',        anim:null,       sfx:null,
+    text:'Подумайте: вы — лучшие. Самые яркие. Самые особенные. И вот вы все собрались в одном месте. Разве это не захватывающе?' },
+  { sprite:'happy',              anim:null,       sfx:'ofcourse',
+    text:'Именно поэтому я выбрал именно вас. Шестнадцать человек. Не больше, не меньше. Каждый — на вес золота!' },
+  { sprite:'laugh',              anim:null,       sfx:null,
+    text:'А кормить вас будут хорошо, не волнуйтесь! Трёхразовое питание, общая столовая... Голодным никто не останется. Упу!' },
+  { sprite:'interesting',        anim:null,       sfx:'hmm',
+    text:'Кстати об общении — знаете, что происходит, когда шестнадцать талантливых людей оказываются вместе? Что-то... интересное.' },
+  { sprite:'littlelaugh',        anim:null,       sfx:null,
+    text:'Одни сразу найдут общий язык. Другие — не сразу. Но в конечном счёте именно из этого рождается что-то настоящее!' },
+  { sprite:'happy',              anim:'bounce',   sfx:null,
+    text:'Правила лагеря очень просты: живите вместе, ешьте вместе, общайтесь. Раскрывайте таланты — свои и чужих. Всё!' },
+  { sprite:'laugh',              anim:null,       sfx:'upupupupu',
+    text:'Я буду следить за тем, чтобы каждому из вас было комфортно. Это моя главная забота! Упупупупу~' },
+  { sprite:'interesting',        anim:null,       sfx:null,
+    text:'Вы, наверное, думаете: зачем всё это? Почему именно лагерь? Почему именно вы?.. Хороший вопрос, между прочим.' },
+  { sprite:'idleandlittleangry', anim:null,       sfx:'hmm',
+    text:'Потому что таланты не должны гнить в одиночестве! Они должны сталкиваться, тереться друг о друга, искриться!' },
+  { sprite:'happy',              anim:null,       sfx:null,
+    text:'Именно здесь, в этих стенах, вы узнаете, на что вы способны. Может, даже удивитесь себе. Упу!' },
+  { sprite:'littlelaugh',        anim:null,       sfx:null,
+    text:'Лето — лучшее время для открытий. Открытий о мире. О других людях. И о себе. Не упустите этот шанс!' },
+  { sprite:'interesting',        anim:null,       sfx:'hmm',
+    text:'Кстати... в главном здании есть совершенно особые комнаты. Их открытие может изменить всё. Но это — позже.' },
+  { sprite:'happy',              anim:null,       sfx:'ofcourse',
+    text:'Сначала — знакомство! Самый потрясающий лагерь заслуживает самых потрясающих участников. Так что не стесняйтесь.' },
+  { sprite:'laugh',              anim:'bounce',   sfx:'upupupupu',
+    text:'Всего 16 мест. Шестнадцать особенных людей. Вы хотите быть среди них? Тогда — свяжитесь с нами! Упупупупупупупу~!!',
+    showDiscord: true },
+];
+
+let currentScene = -1;
+let typing = false;
+let typingTimeout = null;
+let fullText = '';
+let bgmStarted = false;
+
+function startVN() {
+  document.getElementById('vn-overlay').style.display='block';
+  currentScene = -1;
+  advanceScene();
+}
+
+function playSfx(name) {
+  if(!name) return;
+  const el = document.getElementById('sfx-'+name);
+  if(!el) return;
+  el.currentTime = 0;
+  el.volume = 0.35;
+  el.play().catch(()=>{});
+}
+
+function startBgm() {
+  if(bgmStarted) return;
+  bgmStarted = true;
+  const bgm = document.getElementById('bgm');
+  bgm.volume = 0;
+  bgm.play().catch(()=>{});
+  let v = 0;
+  const fade = setInterval(()=>{
+    v += 0.01;
+    if(v >= 0.22){ v=0.22; clearInterval(fade); }
+    bgm.volume = v;
+  }, 80);
+}
+
+function typeText(text, el) {
+  if(typingTimeout) clearTimeout(typingTimeout);
+  el.textContent=''; fullText=text; typing=true;
+  let i=0;
+  function step(){
+    if(i<text.length){ el.textContent+=text[i++]; typingTimeout=setTimeout(step,22); }
+    else typing=false;
+  }
+  step();
+}
+
+function advanceScene() {
+  if(typing){ clearTimeout(typingTimeout); document.getElementById('vn-text').textContent=fullText; typing=false; return; }
+  currentScene++;
+  if(currentScene>=scenes.length) return;
+
+  // start BGM softly on scene 0
+  if(currentScene===0) setTimeout(startBgm, 600);
+
+  const s = scenes[currentScene];
+  const sp = document.getElementById('vn-sprite');
+  sp.src = SPRITES[s.sprite]||'';
+  sp.className = '';
+  if(s.anim){ void sp.offsetWidth; sp.classList.add(s.anim); }
+
+  playSfx(s.sfx);
+  typeText(s.text, document.getElementById('vn-text'));
+
+  if(s.showDiscord){
+    setTimeout(()=>{ document.getElementById('vn-discord').style.display='flex'; }, 2200);
+  }
+}
+
+/* ── init ── */
+renderList();
+</script>
+</body>
+</html>
